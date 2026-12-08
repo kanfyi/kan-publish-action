@@ -10,7 +10,9 @@ inputs:
       encrypted secret: it can publish to every site on the account.
     required: true
   site:
-    description: "The eight-character site ID to publish to"
+    description: >-
+      The ID of the site to publish to: the <id> in https://<id>.onkan.app.
+      A renamed site answers only to its new ID.
     required: true
   dir:
     description: "Directory of built static files to publish"
@@ -87,8 +89,12 @@ runs:
         KAN_WAIT: ${{ inputs.wait }}
         KAN_SPA: ${{ inputs.spa }}
       run: |
-        set -uo pipefail
-        # Deliberately not `set -e`, and the exit code is captured rather than
+        # +e, explicitly: GitHub runs a `shell: bash` step as
+        # `bash --noprofile --norc -eo pipefail`, so leaving `set -e` out was
+        # not enough, and the kan line below aborted the step before a single
+        # output was written (deploy/publish_action_test.go runs it that way).
+        set +e -uo pipefail
+        # The exit code is captured rather than
         # inherited: the CLI grades its answer 0 live / 1 failed / 2 held /
         # 3 pending, and letting the shell abort here collapsed all three
         # nonzero states into one red step. A publish the scanner holds for a

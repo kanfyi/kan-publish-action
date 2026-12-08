@@ -10,7 +10,7 @@ whether the site is actually live, not merely whether an upload was accepted.
 - uses: kanfyi/kan-publish-action@v1
   with:
     token: ${{ secrets.KANFYI_TOKEN }}
-    site: abc12345          # your site's eight-character ID
+    site: abc12345          # your site's ID: the <id> in <id>.onkan.app
     dir: ./dist
 ```
 
@@ -34,6 +34,20 @@ The step holds a token that can publish to every site on your account, so:
   on `pull_request_target` or another event that builds a fork's pull
   request with your secrets, or a stranger's pull request can put its own
   pages on your site.
+
+The action publishes a folder that is already built. Build it in a step of
+its own, before this one, and keep the token off that step: the build runs the
+app's own code and its dependencies.
+
+```yaml
+- run: npm ci
+- run: npm run build
+- uses: kanfyi/kan-publish-action@v1
+  with:
+    token: ${{ secrets.KANFYI_TOKEN }}
+    site: abc12345
+    dir: ./dist
+```
 
 The action's `url` output carries the live URL for later steps, and `outcome`
 carries what became of the publish (`live`, `held`, `pending`, `failed`).
@@ -76,9 +90,31 @@ script, then:
 kan publish ./dist --site abc12345
 ```
 
+From 0.4.0, `kan build` runs the app's own build script and prints the folder
+it wrote, such as `./dist`. It needs no token. Run it in a job or step that
+never gets `KANFYI_TOKEN`:
+
+```sh
+kan build
+```
+
+and publish in the job or step that has the token:
+
+```sh
+kan publish ./dist --site abc12345
+```
+
+Where your CI gives a secret to a whole job, as a GitLab CI/CD variable does,
+give the build a job of its own and pass the built folder on to the publish
+job. Name the folder in the publish command: passing `kan build`'s output to
+`kan publish` inside `$( )` runs the build where the token is set, and the
+shell drops `kan build`'s exit code. `kan build` has not yet run on macOS, or
+under a real package manager on Windows.
+
 From 0.3.0, `kan serve ./dist` previews the folder on your own computer the
-way kan.fyi will serve it, with no token. Every command, installing on a
-laptop, and when an AI agent should use `kan` instead of the MCP server:
+way kan.fyi will serve it, with no token, and `kan check` says how an app is
+built and which folder to publish. Every command, installing on a laptop, and
+when an AI agent should use `kan` instead of the MCP server:
 [docs.kan.fyi/agents/kan-cli](https://docs.kan.fyi/agents/kan-cli/).
 
 ## Static sites only
@@ -97,6 +133,10 @@ its root, and one with `package.json` at its root unless it also has an
 | Hugo | `./public` |
 | Eleventy | `./_site` |
 | Plain HTML/CSS/JS | the folder itself |
+
+`kan check` (from 0.3.0) names the folder for your app, and
+[Frameworks and build tools](https://docs.kan.fyi/reference/frameworks/) lists
+every framework it knows and the setting each one needs.
 
 Not supported: SSR, API routes, middleware, image-optimization endpoints —
 anything that needs a server. For Next.js, three config lines matter:
@@ -126,12 +166,15 @@ codes and the same stdout shape.
 
 - Directories are validated locally before upload with the same rules the
   server enforces: no `.git`/`.env*`/credentials files, no executables,
-  no symlinks, at most 2000 files, 30 MB upload cap (25 MB per site).
-  Pre-compressed siblings (`.gz`/`.br`/`.zst`) are dropped and regenerated
-  at publish time.
+  no symlinks, at most 2000 files and 25 MB per site, and at most 30 MB
+  uploaded. A site's size is counted as the server counts it: each file in
+  whole 4 KB blocks, each folder as one block, and each text file with the
+  compressed copy kept beside it, so a site of many small pages takes more
+  than its files add up to. Pre-compressed siblings (`.gz`/`.br`/`.zst`) are
+  dropped and regenerated at publish time.
 - A release replaces the site's content atomically. Visibility (public,
   link-only, private) is a separate setting the CLI never touches — set it
   in the dashboard. The single-page-app fallback changes only when you pass
   `spa`.
-- Rate limits per account: 100 publishes per rolling 24h, 3 uploads in
-  flight, 10 sites.
+- Limits per account: 100 publishes in a rolling 24 hours, 3 publishes
+  running at once, and 10 sites (100 once the account is approved).
