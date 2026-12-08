@@ -28,6 +28,14 @@ inputs:
       React Router), "off" switches it off. Empty leaves the setting alone.
     required: false
     default: ""
+  telemetry:
+    description: >-
+      The action reports anonymous usage to kan.fyi: one event per run with
+      the command, kan's version, the system, the exit code and the kind of
+      error, never files, paths or tokens. "off" stops it, as
+      KANFYI_TELEMETRY=off or DO_NOT_TRACK=1 in the job's env does.
+    required: false
+    default: "on"
 outputs:
   url:
     description: >-
@@ -88,6 +96,8 @@ runs:
         KAN_DIR: ${{ inputs.dir }}
         KAN_WAIT: ${{ inputs.wait }}
         KAN_SPA: ${{ inputs.spa }}
+        KAN_TELEMETRY: ${{ inputs.telemetry }}
+        KAN_PUBLISH_ACTION: "1"
       run: |
         # +e, explicitly: GitHub runs a `shell: bash` step as
         # `bash --noprofile --norc -eo pipefail`, so leaving `set -e` out was
@@ -108,6 +118,10 @@ runs:
         # the step dies before publishing, for every workflow without `spa:`.
         spa_args=()
         if [ -n "${KAN_SPA}" ]; then spa_args=(--spa "${KAN_SPA}"); fi
+        # telemetry: off stops kan's usage events; kan reads the word. on, the
+        # default, sets nothing, so a KANFYI_TELEMETRY=off in the job's env
+        # still stands, which a step's env: entry would override.
+        if [ "${KAN_TELEMETRY:-on}" != on ]; then export KANFYI_TELEMETRY="${KAN_TELEMETRY}"; fi
         url="$("${KAN_BIN}" publish "${KAN_DIR}" --wait "${KAN_WAIT}" ${spa_args[@]+"${spa_args[@]}"})"
         code=$?
         # Written below as one url=... line: a line break in it would add

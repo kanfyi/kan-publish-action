@@ -59,6 +59,23 @@ refresh or a shared link to `/about` opens the app instead of a 404. Add
 it out keeps whatever the site has. The setting stays with the site, like its
 visibility.
 
+The action reports usage to kan.fyi. Every run, `kan` sends one anonymous
+event: the command and the names of its flags, kan's version, the system, the
+CI service, the exit code, how long it took and the kind of error. Never a
+file or folder name, a path, a flag's value, a site id, a token or an email
+address. kan prints a one-line notice saying so, but it lands in the job's
+log, where nobody may read it. To turn it off, add `telemetry: off`, or set
+`KANFYI_TELEMETRY=off` or `DO_NOT_TRACK=1` in the job's environment:
+
+```yaml
+- uses: kanfyi/kan-publish-action@v1
+  with:
+    token: ${{ secrets.KANFYI_TOKEN }}
+    site: abc12345
+    dir: ./dist
+    telemetry: off
+```
+
 The step fails on anything but `live`. To handle a held or pending publish
 without failing the job, let the step continue and branch on the outcome:
 
@@ -149,6 +166,16 @@ module.exports = {
   images: { unoptimized: true }, // there is no image-optimization server
 }
 ```
+
+## Usage events
+
+From 0.6.0, every `kan` command sends kan.fyi one anonymous event, the same
+one the action sends (see GitHub Actions above). In any other CI, set
+`KANFYI_TELEMETRY=off` or `DO_NOT_TRACK=1` in the job's environment to stop
+it; no command needs to run. Each CI run prints the notice and uses a new
+random id. On a laptop, the first command prints the notice and sends nothing,
+and `kan telemetry off` stops the events for good. What each field holds:
+[docs.kan.fyi/reference/cli-telemetry](https://docs.kan.fyi/reference/cli-telemetry/).
 
 ## Exit codes — the contract
 
