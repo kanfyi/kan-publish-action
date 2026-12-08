@@ -1,0 +1,6 @@
+# kan v0.3.0 built from 71cb840770c93b2c929da2c82fc6eac01fe1dcce with go1.26.11
+445ca5c811243ceaaad74a997af655cc34954b2d6a96c858c8e91c93bac892b5  kan-darwin-amd64
+a0aeec8de2107c7db0adf7dddbc96147ab4d62b67488b9f7b5d431d76212588d  kan-darwin-arm64
+d2a327f30b7b4d7b6d40d076ddb1de114fc614dabc061ef6ed223a5f5a7df6ea  kan-linux-amd64
+456ed4e193986ba9ef118e6ceab4dfa25fdf1519a0b8298a5e3b6c1aa2918a4e  kan-linux-arm64
+376d08c3bdf42a7d0b5b55aeb73f1026f0c05803e7debbf505f2f168408babd8  kan-windows-amd64.exe

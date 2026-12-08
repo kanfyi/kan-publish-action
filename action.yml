@@ -59,14 +59,18 @@ runs:
         esac
         BASE="https://github.com/kanfyi/kan-publish-action/releases/download/${VERSION}"
         curl -fsSL --retry 3 -o "${RUNNER_TEMP}/${BIN}" "${BASE}/${BIN}"
-        curl -fsSL --retry 3 -o "${RUNNER_TEMP}/checksums.txt" "${BASE}/checksums.txt"
+        # The expected hash is this action's own checksums.txt, committed with
+        # this file, never the release's copy: a release asset can be
+        # replaced, and a checksums.txt downloaded next to it would be replaced
+        # with it. Pinning this action's commit therefore pins the binary.
         # macOS runners ship no sha256sum (only shasum), and macOS is two of
         # the five cases above — without the fallback the action died there on
         # a missing tool rather than anything to do with publishing.
+        PINNED="${GITHUB_ACTION_PATH}/checksums.txt"
         if command -v sha256sum >/dev/null 2>&1; then
-          (cd "${RUNNER_TEMP}" && grep "  ${BIN}\$" checksums.txt | sha256sum -c -)
+          (cd "${RUNNER_TEMP}" && grep "  ${BIN}\$" "${PINNED}" | sha256sum -c -)
         else
-          (cd "${RUNNER_TEMP}" && grep "  ${BIN}\$" checksums.txt | shasum -a 256 -c -)
+          (cd "${RUNNER_TEMP}" && grep "  ${BIN}\$" "${PINNED}" | shasum -a 256 -c -)
         fi
         chmod +x "${RUNNER_TEMP}/${BIN}"
         echo "KAN_BIN=${RUNNER_TEMP}/${BIN}" >> "${GITHUB_ENV}"
@@ -100,6 +104,14 @@ runs:
         if [ -n "${KAN_SPA}" ]; then spa_args=(--spa "${KAN_SPA}"); fi
         url="$("${KAN_BIN}" publish "${KAN_DIR}" --wait "${KAN_WAIT}" ${spa_args[@]+"${spa_args[@]}"})"
         code=$?
+        # Written below as one url=... line: a line break in it would add
+        # outputs of its own, such as outcome=live. kan after v0.2.0 prints
+        # only a one-line https URL; this also covers v0.2.0, which does not.
+        case "${url}" in
+          *$'\n'*|*$'\r'*)
+            echo "kan printed more than one line; leaving the url output empty" >&2
+            url="" ;;
+        esac
         case "${code}" in
           0) outcome="live" ;;
           2) outcome="held" ;;

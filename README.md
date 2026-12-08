@@ -23,6 +23,18 @@ Setup, once:
    can publish to **every** site on your account — treat it like a password.
    Revoke it from the same page if it ever leaks.
 
+The step holds a token that can publish to every site on your account, so:
+
+- **Pin the action to a full commit SHA**, as GitHub recommends for any
+  third-party action: `uses: kanfyi/kan-publish-action@<commit sha> # v1`.
+  The action checks the `kan` binary it downloads against the
+  `checksums.txt` committed next to it, so a SHA pin fixes the binary too.
+  A tag such as `@v1` runs whatever the tag points at when the job starts.
+- **Run it only on code you trust**: on pushes to your own branches, never
+  on `pull_request_target` or another event that builds a fork's pull
+  request with your secrets, or a stranger's pull request can put its own
+  pages on your site.
+
 The action's `url` output carries the live URL for later steps, and `outcome`
 carries what became of the publish (`live`, `held`, `pending`, `failed`).
 
@@ -53,20 +65,29 @@ without failing the job, let the step continue and branch on the outcome:
 ## Any other CI (GitLab, Jenkins, a laptop)
 
 Download the `kan` binary for your platform from
-[Releases](https://github.com/kanfyi/kan-publish-action/releases), verify
-it against `checksums.txt`, then:
+[Releases](https://github.com/kanfyi/kan-publish-action/releases) and verify
+it against that release's `checksums.txt`
+([the commands](https://docs.kan.fyi/agents/kan-cli/#install)). Set
+`KANFYI_TOKEN` to a token from Settings → Access tokens, from your CI's secret
+store (a masked GitLab variable, a Jenkins credential), never written into the
+script, then:
 
 ```sh
-export KANFYI_TOKEN=...   # from Settings → Access tokens
 kan publish ./dist --site abc12345
 ```
+
+From 0.3.0, `kan serve ./dist` previews the folder on your own computer the
+way kan.fyi will serve it, with no token. Every command, installing on a
+laptop, and when an AI agent should use `kan` instead of the MCP server:
+[docs.kan.fyi/agents/kan-cli](https://docs.kan.fyi/agents/kan-cli/).
 
 ## Static sites only
 
 kan.fyi serves files — nothing runs on the server. There is no Node runtime,
 no functions, no database. Publish your generator's **built output**, never
-the project source. `kan publish` refuses a directory with `package.json` or
-`node_modules` at its root: that's a source tree, not built output.
+the project source. `kan publish` refuses a directory with `node_modules` at
+its root, and one with `package.json` at its root unless it also has an
+`index.html` there: that's a source tree, not built output.
 
 | Generator | Publish this |
 |-----------|--------------|
