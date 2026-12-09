@@ -103,7 +103,7 @@ binaries under the old name. The `KANFYI_*` variables keep their names.
 Download the `onkan` binary for your platform from
 [Releases](https://github.com/kanfyi/kan-publish-action/releases) and verify
 it against that release's `checksums.txt`
-([the commands](https://docs.kan.fyi/agents/kan-cli/#install)). Set
+([the commands](https://docs.kan.fyi/agents/onkan-cli/#install)). Set
 `KANFYI_TOKEN` to a token from Settings → Access tokens, from your CI's secret
 store (a masked GitLab variable, a Jenkins credential), never written into the
 script, then:
@@ -137,7 +137,7 @@ From 0.3.0, `onkan serve ./dist` previews the folder on your own computer the
 way kan.fyi will serve it, with no token, and `onkan check` says how an app is
 built and which folder to publish. Every command, installing on a laptop, and
 when an AI agent should use `onkan` instead of the MCP server:
-[docs.kan.fyi/agents/kan-cli](https://docs.kan.fyi/agents/kan-cli/).
+[docs.kan.fyi/agents/onkan-cli](https://docs.kan.fyi/agents/onkan-cli/).
 
 ## Static sites only
 
