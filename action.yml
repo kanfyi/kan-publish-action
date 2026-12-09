@@ -31,7 +31,7 @@ inputs:
   telemetry:
     description: >-
       The action reports anonymous usage to kan.fyi: one event per run with
-      the command, kan's version, the system, the exit code and the kind of
+      the command, onkan's version, the system, the exit code and the kind of
       error, never files, paths or tokens. "off" stops it, as
       KANFYI_TELEMETRY=off or DO_NOT_TRACK=1 in the job's env does.
     required: false
@@ -54,17 +54,17 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Download kan
+    - name: Download onkan
       shell: bash
       run: |
         set -euo pipefail
         VERSION="$(cat "${GITHUB_ACTION_PATH}/VERSION")"
         case "${RUNNER_OS}-${RUNNER_ARCH}" in
-          Linux-X64)    BIN="kan-linux-amd64" ;;
-          Linux-ARM64)  BIN="kan-linux-arm64" ;;
-          macOS-X64)    BIN="kan-darwin-amd64" ;;
-          macOS-ARM64)  BIN="kan-darwin-arm64" ;;
-          Windows-X64)  BIN="kan-windows-amd64.exe" ;;
+          Linux-X64)    BIN="onkan-linux-amd64" ;;
+          Linux-ARM64)  BIN="onkan-linux-arm64" ;;
+          macOS-X64)    BIN="onkan-darwin-amd64" ;;
+          macOS-ARM64)  BIN="onkan-darwin-arm64" ;;
+          Windows-X64)  BIN="onkan-windows-amd64.exe" ;;
           *) echo "unsupported runner: ${RUNNER_OS}/${RUNNER_ARCH}" >&2; exit 1 ;;
         esac
         BASE="https://github.com/kanfyi/kan-publish-action/releases/download/${VERSION}"
@@ -101,7 +101,7 @@ runs:
       run: |
         # +e, explicitly: GitHub runs a `shell: bash` step as
         # `bash --noprofile --norc -eo pipefail`, so leaving `set -e` out was
-        # not enough, and the kan line below aborted the step before a single
+        # not enough, and the onkan line below aborted the step before a single
         # output was written (deploy/publish_action_test.go runs it that way).
         set +e -uo pipefail
         # The exit code is captured rather than
@@ -118,7 +118,7 @@ runs:
         # the step dies before publishing, for every workflow without `spa:`.
         spa_args=()
         if [ -n "${KAN_SPA}" ]; then spa_args=(--spa "${KAN_SPA}"); fi
-        # telemetry: off stops kan's usage events; kan reads the word. on, the
+        # telemetry: off stops onkan's usage events; onkan reads the word. on, the
         # default, sets nothing, so a KANFYI_TELEMETRY=off in the job's env
         # still stands, which a step's env: entry would override.
         if [ "${KAN_TELEMETRY:-on}" != on ]; then export KANFYI_TELEMETRY="${KAN_TELEMETRY}"; fi
@@ -129,7 +129,7 @@ runs:
         # only a one-line https URL; this also covers v0.2.0, which does not.
         case "${url}" in
           *$'\n'*|*$'\r'*)
-            echo "kan printed more than one line; leaving the url output empty" >&2
+            echo "onkan printed more than one line; leaving the url output empty" >&2
             url="" ;;
         esac
         case "${code}" in

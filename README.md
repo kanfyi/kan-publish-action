@@ -27,7 +27,7 @@ The step holds a token that can publish to every site on your account, so:
 
 - **Pin the action to a full commit SHA**, as GitHub recommends for any
   third-party action: `uses: kanfyi/kan-publish-action@<commit sha> # v1`.
-  The action checks the `kan` binary it downloads against the
+  The action checks the `onkan` binary it downloads against the
   `checksums.txt` committed next to it, so a SHA pin fixes the binary too.
   A tag such as `@v1` runs whatever the tag points at when the job starts.
 - **Run it only on code you trust**: on pushes to your own branches, never
@@ -59,11 +59,11 @@ refresh or a shared link to `/about` opens the app instead of a 404. Add
 it out keeps whatever the site has. The setting stays with the site, like its
 visibility.
 
-The action reports usage to kan.fyi. Every run, `kan` sends one anonymous
-event: the command and the names of its flags, kan's version, the system, the
+The action reports usage to kan.fyi. Every run, `onkan` sends one anonymous
+event: the command and the names of its flags, onkan's version, the system, the
 CI service, the exit code, how long it took and the kind of error. Never a
 file or folder name, a path, a flag's value, a site id, a token or an email
-address. kan prints a one-line notice saying so, but it lands in the job's
+address. onkan prints a one-line notice saying so, but it lands in the job's
 log, where nobody may read it. To turn it off, add `telemetry: off`, or set
 `KANFYI_TELEMETRY=off` or `DO_NOT_TRACK=1` in the job's environment:
 
@@ -95,7 +95,12 @@ without failing the job, let the step continue and branch on the outcome:
 
 ## Any other CI (GitLab, Jenkins, a laptop)
 
-Download the `kan` binary for your platform from
+The CLI was called `kan` before 0.7.0, and the name `kan` still works until
+0.10.0: it does the same and prints one line on stderr saying it is now
+`onkan`. Each release also carries the `kan-<os>-<arch>` files, the same
+binaries under the old name. The `KANFYI_*` variables keep their names.
+
+Download the `onkan` binary for your platform from
 [Releases](https://github.com/kanfyi/kan-publish-action/releases) and verify
 it against that release's `checksums.txt`
 ([the commands](https://docs.kan.fyi/agents/kan-cli/#install)). Set
@@ -104,41 +109,41 @@ store (a masked GitLab variable, a Jenkins credential), never written into the
 script, then:
 
 ```sh
-kan publish ./dist --site abc12345
+onkan publish ./dist --site abc12345
 ```
 
-From 0.4.0, `kan build` runs the app's own build script and prints the folder
+From 0.4.0, `onkan build` runs the app's own build script and prints the folder
 it wrote, such as `./dist`. It needs no token. Run it in a job or step that
 never gets `KANFYI_TOKEN`:
 
 ```sh
-kan build
+onkan build
 ```
 
 and publish in the job or step that has the token:
 
 ```sh
-kan publish ./dist --site abc12345
+onkan publish ./dist --site abc12345
 ```
 
 Where your CI gives a secret to a whole job, as a GitLab CI/CD variable does,
 give the build a job of its own and pass the built folder on to the publish
-job. Name the folder in the publish command: passing `kan build`'s output to
-`kan publish` inside `$( )` runs the build where the token is set, and the
-shell drops `kan build`'s exit code. `kan build` has not yet run on macOS, or
+job. Name the folder in the publish command: passing `onkan build`'s output to
+`onkan publish` inside `$( )` runs the build where the token is set, and the
+shell drops `onkan build`'s exit code. `onkan build` has not yet run on macOS, or
 under a real package manager on Windows.
 
-From 0.3.0, `kan serve ./dist` previews the folder on your own computer the
-way kan.fyi will serve it, with no token, and `kan check` says how an app is
+From 0.3.0, `onkan serve ./dist` previews the folder on your own computer the
+way kan.fyi will serve it, with no token, and `onkan check` says how an app is
 built and which folder to publish. Every command, installing on a laptop, and
-when an AI agent should use `kan` instead of the MCP server:
+when an AI agent should use `onkan` instead of the MCP server:
 [docs.kan.fyi/agents/kan-cli](https://docs.kan.fyi/agents/kan-cli/).
 
 ## Static sites only
 
 kan.fyi serves files — nothing runs on the server. There is no Node runtime,
 no functions, no database. Publish your generator's **built output**, never
-the project source. `kan publish` refuses a directory with `node_modules` at
+the project source. `onkan publish` refuses a directory with `node_modules` at
 its root, and one with `package.json` at its root unless it also has an
 `index.html` there: that's a source tree, not built output.
 
@@ -151,7 +156,7 @@ its root, and one with `package.json` at its root unless it also has an
 | Eleventy | `./_site` |
 | Plain HTML/CSS/JS | the folder itself |
 
-`kan check` (from 0.3.0) names the folder for your app, and
+`onkan check` (from 0.3.0) names the folder for your app, and
 [Frameworks and build tools](https://docs.kan.fyi/reference/frameworks/) lists
 every framework it knows and the setting each one needs.
 
@@ -169,12 +174,12 @@ module.exports = {
 
 ## Usage events
 
-From 0.6.0, every `kan` command sends kan.fyi one anonymous event, the same
+From 0.6.0, every `onkan` command sends kan.fyi one anonymous event, the same
 one the action sends (see GitHub Actions above). In any other CI, set
 `KANFYI_TELEMETRY=off` or `DO_NOT_TRACK=1` in the job's environment to stop
 it; no command needs to run. Each CI run prints the notice and uses a new
 random id. On a laptop, the first command prints the notice and sends nothing,
-and `kan telemetry off` stops the events for good. What each field holds:
+and `onkan telemetry off` stops the events for good. What each field holds:
 [docs.kan.fyi/reference/cli-telemetry](https://docs.kan.fyi/reference/cli-telemetry/).
 
 ## Exit codes — the contract
@@ -184,9 +189,9 @@ and `kan telemetry off` stops the events for good. What each field holds:
 | 0 | The publish outcome is **live**. The URL is printed to stdout (and nothing else is). |
 | 1 | The publish **failed** or the site is not being served — the reason is on stderr. Also any usage or API error. |
 | 2 | The site is **held** for review: the scan asked for a person to look at it. Nothing further is needed. Do not retry — republishing will not clear a review. |
-| 3 | Still **pending** when the wait ran out. Check later with `kan status --site <id>`; do not republish, that spends one of your daily publishes. |
+| 3 | Still **pending** when the wait ran out. Check later with `onkan status --site <id>`; do not republish, that spends one of your daily publishes. |
 
-`kan status --site <id>` re-reads the outcome any time, with the same exit
+`onkan status --site <id>` re-reads the outcome any time, with the same exit
 codes and the same stdout shape.
 
 ## Good to know
